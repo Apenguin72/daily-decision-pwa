@@ -1,5 +1,5 @@
 // 選用：與 index.html 放在同一資料夾，即可讓 iPhone 主畫面 App 在完全離線時也能開啟。
-const CACHE = 'daily-decision-v4';
+const CACHE = 'daily-decision-v5';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', e => {
