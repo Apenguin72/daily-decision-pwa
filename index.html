@@ -13,6 +13,9 @@
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; img-src 'self' data: blob:">
 <title>日常決策</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6">
+<link rel="manifest" href="manifest.webmanifest?v=6">
 <style>
 :root{
   --bg:#F2F2F7; --card:#FFFFFF;
@@ -1193,144 +1196,7 @@ $('#asConfirm').addEventListener('click', () => {
   toast(`已刪除「${displayName(w)}」`);
 });
 
-/* ================= App icon (canvas) & manifest ================= */
-function drawIcon(S) {
-  const c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d'), k = S / 1024, TAU = Math.PI * 2;
-  const circle = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, TAU); };
-  const lg = (x0, y0, x1, y1, stops) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
-  const rg = (cx, cy, r0, r1, stops, fx = cx, fy = cy) => { const g = x.createRadialGradient(fx, fy, r0, cx, cy, r1); stops.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
-  const glow = (gx, gy, r, rgb, a) => { x.fillStyle = rg(gx, gy, 0, r, [[0, `rgba(${rgb},${a})`], [1, `rgba(${rgb},0)`]]); x.fillRect(0, 0, S, S); };
-
-  /* 1 · backdrop: soft light field with colour for the glass to pick up */
-  x.fillStyle = lg(0, 0, 0, S, [[0, '#FDFDFF'], [1, '#E2E7F1']]); x.fillRect(0, 0, S, S);
-  glow(S * .5, S * .16, S * .5, '0,122,255', .20);
-  glow(S * .84, S * .86, S * .46, '90,200,250', .20);
-  glow(S * .14, S * .8, S * .4, '175,82,222', .08);
-
-  const cx = S / 2, cy = S * .515, R = S * .355;
-
-  /* 2 · soft contact shadow under the glass dial */
-  x.save(); x.translate(cx, cy + R * .2); x.scale(1, .86);
-  x.fillStyle = rg(0, 0, R * .55, R * 1.15, [[0, 'rgba(28,44,82,.22)'], [1, 'rgba(28,44,82,0)']]);
-  circle(0, 0, R * 1.15); x.fill(); x.restore();
-
-  /* 3 · glass body */
-  circle(cx, cy, R);
-  x.fillStyle = lg(0, cy - R, 0, cy + R, [[0, 'rgba(255,255,255,.62)'], [1, 'rgba(240,245,252,.30)']]); x.fill();
-  // thick refractive edge band: brighter at the top, deeper toward the bottom
-  x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.arc(cx, cy, R * .9, 0, TAU, true); x.clip();
-  x.fillStyle = lg(0, cy - R, 0, cy + R, [[0, 'rgba(255,255,255,.85)'], [.5, 'rgba(255,255,255,.35)'], [1, 'rgba(210,222,240,.55)']]);
-  x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
-
-  /* 4 · frosted sectors with luminous gaps */
-  const RS = R * .845, n = 8, off = -Math.PI / 2 + Math.PI / 8 - .12;
-  x.save(); circle(cx, cy, RS); x.clip();
-  for (let i = 0; i < n; i++) {
-    const a0 = off + i * TAU / n, a1 = a0 + TAU / n;
-    x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, RS, a0, a1); x.closePath();
-    x.fillStyle = i % 2 ? 'rgba(200,210,228,.30)' : 'rgba(255,255,255,.42)'; x.fill();
-  }
-  x.lineCap = 'round';
-  for (let i = 0; i < n; i++) {
-    const a = off + i * TAU / n;
-    x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + RS * Math.cos(a), cy + RS * Math.sin(a));
-    x.lineWidth = 5 * k; x.strokeStyle = 'rgba(255,255,255,.95)'; x.stroke();
-  }
-  // inner tick ring
-  for (let i = 0; i < 48; i++) {
-    const a = i * TAU / 48, major = i % 4 === 0, r1 = R * (major ? .4 : .42), r2 = R * .455;
-    x.beginPath(); x.moveTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)); x.lineTo(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a));
-    x.lineWidth = (major ? 3 : 1.8) * k; x.strokeStyle = major ? 'rgba(40,56,92,.22)' : 'rgba(40,56,92,.12)'; x.stroke();
-  }
-  x.restore();
-  // groove between rim and dial face
-  circle(cx, cy, RS); x.lineWidth = 2.5 * k; x.strokeStyle = 'rgba(36,52,90,.12)'; x.stroke();
-  circle(cx, cy, RS + 3 * k); x.lineWidth = 2 * k; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
-
-  /* 5 · etched rim ticks */
-  for (let i = 0; i < 60; i++) {
-    const a = i * TAU / 60, major = i % 5 === 0, r1 = R * .955, r2 = R * (major ? .885 : .92);
-    x.beginPath(); x.moveTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)); x.lineTo(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a));
-    x.lineWidth = (major ? 6 : 3) * k; x.strokeStyle = major ? 'rgba(40,56,92,.42)' : 'rgba(40,56,92,.2)'; x.stroke();
-  }
-
-  /* 6 · light inside the glass: reflection band + bottom caustic */
-  x.save(); circle(cx, cy, R); x.clip();
-  x.fillStyle = lg(cx - R, cy - R, cx + R * .3, cy + R * .3, [[0, 'rgba(255,255,255,.6)'], [.42, 'rgba(255,255,255,.12)'], [.43, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']]);
-  x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  x.fillStyle = rg(cx + R * .32, cy + R * .98, 0, R * .75, [[0, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]);
-  x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  x.fillStyle = rg(cx, cy - R * .95, 0, R * .6, [[0, 'rgba(0,122,255,.12)'], [1, 'rgba(0,122,255,0)']]);
-  x.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  x.restore();
-
-  /* 7 · specular rim (bright top-left & bottom-right edges, like Liquid Glass) */
-  circle(cx, cy, R - 4 * k); x.lineWidth = 8 * k;
-  x.strokeStyle = lg(cx - R, cy - R, cx + R, cy + R, [[0, 'rgba(255,255,255,1)'], [.4, 'rgba(255,255,255,.3)'], [.65, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,.9)']]);
-  x.stroke();
-  circle(cx, cy, R); x.lineWidth = 2 * k; x.strokeStyle = 'rgba(28,44,82,.14)'; x.stroke();
-  x.beginPath(); x.arc(cx, cy, R * .9, Math.PI * .15, Math.PI * .85); x.lineWidth = 3 * k; x.strokeStyle = 'rgba(40,60,110,.12)'; x.stroke();
-  x.save(); x.shadowColor = '#fff'; x.shadowBlur = 22 * k; x.lineCap = 'round';
-  x.beginPath(); x.arc(cx, cy, R - 12 * k, Math.PI * 1.02, Math.PI * 1.48); x.lineWidth = 9 * k; x.strokeStyle = 'rgba(255,255,255,.95)'; x.stroke();
-  x.beginPath(); x.arc(cx, cy, R - 12 * k, Math.PI * .08, Math.PI * .34); x.lineWidth = 6 * k; x.strokeStyle = 'rgba(255,255,255,.7)'; x.stroke();
-  x.restore();
-
-  /* 8 · convex glass knob */
-  const kr = R * .3;
-  x.save(); x.shadowColor = 'rgba(24,40,76,.26)'; x.shadowBlur = 44 * k; x.shadowOffsetY = 18 * k;
-  circle(cx, cy, kr); x.fillStyle = '#F1F4F9'; x.fill(); x.restore();
-  circle(cx, cy, kr);
-  x.fillStyle = rg(cx, cy, 0, kr * 1.05, [[0, '#FFFFFF'], [.7, '#F2F5FA'], [1, '#DCE3EE']], cx - kr * .28, cy - kr * .38); x.fill();
-  x.save(); circle(cx, cy, kr); x.clip();
-  x.fillStyle = rg(cx, cy + kr * .95, 0, kr * .8, [[0, 'rgba(0,122,255,.16)'], [1, 'rgba(0,122,255,0)']]); x.fillRect(cx - kr, cy - kr, 2 * kr, 2 * kr);
-  x.fillStyle = rg(cx + kr * .2, cy + kr * .85, 0, kr * .55, [[0, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']]); x.fillRect(cx - kr, cy - kr, 2 * kr, 2 * kr);
-  x.beginPath(); x.ellipse(cx - kr * .14, cy - kr * .5, kr * .58, kr * .3, -.28, 0, TAU);
-  x.fillStyle = lg(0, cy - kr * .8, 0, cy - kr * .2, [[0, 'rgba(255,255,255,1)'], [1, 'rgba(255,255,255,0)']]); x.fill();
-  x.restore();
-  circle(cx, cy, kr - 2.5 * k); x.lineWidth = 5 * k;
-  x.strokeStyle = lg(cx - kr, cy - kr, cx + kr, cy + kr, [[0, 'rgba(255,255,255,1)'], [.5, 'rgba(255,255,255,.25)'], [1, 'rgba(255,255,255,.8)']]); x.stroke();
-  circle(cx, cy, kr); x.lineWidth = 2 * k; x.strokeStyle = 'rgba(28,44,82,.12)'; x.stroke();
-
-  /* 9 · blue glass pointer */
-  const pw = R * .105, ph = R * .36, px = cx - pw / 2, py = cy - R * 1.04, pr = pw / 2;
-  const capsule = () => {
-    x.beginPath(); x.moveTo(px + pr, py); x.arc(px + pr, py + pr, pr, -Math.PI / 2, 0); x.lineTo(px + pw, py + ph - pr);
-    x.arc(px + pr, py + ph - pr, pr, 0, Math.PI); x.lineTo(px, py + pr); x.arc(px + pr, py + pr, pr, Math.PI, Math.PI * 1.5); x.closePath();
-  };
-  x.save(); x.shadowColor = 'rgba(0,110,255,.55)'; x.shadowBlur = 40 * k; x.shadowOffsetY = 16 * k;
-  capsule(); x.fillStyle = '#1679FF'; x.fill(); x.restore();
-  capsule(); x.fillStyle = lg(px, 0, px + pw, 0, [[0, '#6BB8FF'], [.45, '#2A8BFF'], [1, '#005FE0']]); x.fill();
-  capsule(); x.fillStyle = lg(0, py, 0, py + ph, [[0, 'rgba(255,255,255,.28)'], [.5, 'rgba(255,255,255,0)'], [1, 'rgba(0,30,90,.14)']]); x.fill();
-  capsule(); x.lineWidth = 4.5 * k; x.strokeStyle = lg(0, py, 0, py + ph, [[0, 'rgba(255,255,255,.98)'], [1, 'rgba(255,255,255,.45)']]); x.stroke();
-  const sx = px + pw * .2, sw = pw * .2, sy = py + pw * .45, sh = ph * .42;
-  x.beginPath(); x.moveTo(sx + sw / 2, sy); x.arc(sx + sw / 2, sy + sw / 2, sw / 2, Math.PI, 0); x.lineTo(sx + sw, sy + sh - sw / 2);
-  x.arc(sx + sw / 2, sy + sh - sw / 2, sw / 2, 0, Math.PI); x.closePath();
-  x.fillStyle = lg(0, sy, 0, sy + sh, [[0, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,.1)']]); x.fill();
-  return c;
-}
-function installIcons() {
-  try {
-    const url = drawIcon(512).toDataURL('image/png');
-    const add = (rel, extra = {}) => {
-      const l = document.createElement('link'); l.rel = rel; l.href = url;
-      Object.entries(extra).forEach(([a, v]) => l.setAttribute(a, v)); document.head.appendChild(l);
-    };
-    add('apple-touch-icon', { sizes: '512x512' });
-    add('icon', { type: 'image/png', sizes: '512x512' });
-    const base = location.href.split('#')[0];
-    const manifest = {
-      name: '日常決策', short_name: '日常決策', lang: 'zh-Hant-TW', display: 'standalone', orientation: 'portrait',
-      background_color: '#F2F2F7', theme_color: '#F2F2F7', start_url: base, scope: base.replace(/[^/]*$/, ''),
-      icons: [{ src: url, sizes: '512x512', type: 'image/png', purpose: 'any' }]
-    };
-    const ml = document.createElement('link'); ml.rel = 'manifest';
-    ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-    document.head.appendChild(ml);
-  } catch (e) {}
-}
-
-/* ================= Offline (optional sw.js next to index.html) ================= */
+/* ================= Offline (sw.js next to index.html) ================= */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 }
@@ -1340,7 +1206,6 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const d = new Date();
   $('#today').textContent = `${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`;
 })();
-installIcons();
 renderMode();
 renderList(true);
 onScroll();
