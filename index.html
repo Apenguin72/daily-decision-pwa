@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日常決策">
+<meta name="application-name" content="日常決策">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; img-src 'self' data: blob:">
+<title>日常決策</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF;
+  --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --fill:rgba(120,120,128,.12); --fill2:rgba(118,118,128,.12); --sep:rgba(60,60,67,.14);
+  --blue:#007AFF; --green:#34C759; --red:#FF3B30;
+  --hair:.5px solid rgba(0,0,0,.06);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+  --kb:0px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang TC","Noto Sans TC","Helvetica Neue",Arial,sans-serif;
+  --display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",Arial,sans-serif;
+  --spring:cubic-bezier(.32,.72,0,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg)}
+body{font-family:var(--font);color:var(--label);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
+body.sheet-open{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- Liquid Glass ---------- */
+.glass{
+  background:rgba(255,255,255,.65);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid rgba(0,0,0,.06);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 8px 28px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.06);
+}
+
+/* ---------- App shell ---------- */
+.app{max-width:560px;margin:0 auto;padding:calc(var(--sat) + 14px) calc(16px + var(--sar)) calc(var(--sab) + 116px) calc(16px + var(--sal))}
+.nav{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 4px 14px}
+.nav-date{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--label2);letter-spacing:.01em}
+.nav h1{margin:0;font-family:var(--display);font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.12}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}}
+.icon-btn{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--blue);transition:transform .25s var(--spring)}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn svg{width:20px;height:20px}
+
+.scroll-edge{position:fixed;left:0;right:0;top:0;height:calc(var(--sat) + 62px);z-index:15;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:linear-gradient(to bottom,rgba(242,242,247,.94),rgba(242,242,247,0));
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent);mask-image:linear-gradient(to bottom,#000 45%,transparent)}
+body.scrolled .scroll-edge{opacity:1}
+.bottom-edge{position:fixed;left:0;right:0;bottom:0;height:calc(var(--sab) + 96px);z-index:25;pointer-events:none;
+  background:linear-gradient(to top,rgba(242,242,247,.9) 20%,rgba(242,242,247,0))}
+
+/* ---------- Segmented control ---------- */
+.seg-wrap{position:sticky;top:calc(var(--sat) + 8px);z-index:20;margin:0 0 16px}
+.segmented{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:40px;padding:3px;border-radius:999px}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:999px;background:#fff;
+  box-shadow:0 3px 10px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.06),inset 0 1px 0 #fff;
+  transform:translateX(calc(var(--idx,0) * 100%));transition:transform .5s cubic-bezier(.3,1.3,.4,1)}
+.segmented button,.seg-plain button{position:relative;z-index:1;font-size:14px;font-weight:600;color:var(--label2);border-radius:999px;transition:color .25s}
+.segmented button[aria-selected="true"],.seg-plain button[aria-selected="true"]{color:var(--label)}
+
+/* ---------- Cards ---------- */
+.list{display:flex;flex-direction:column;gap:16px}
+.card{position:relative;background:var(--card);border-radius:26px;border:var(--hair);
+  box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 30px rgba(0,0,0,.05);padding:18px 18px 14px}
+@supports (corner-shape:superellipse(2)){.card{corner-shape:superellipse(1.6);border-radius:34px}}
+.list.animate .card{animation:cardIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 55ms)}
+.card.flash{animation:flash 1.1s ease-out}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(0,122,255,.35),0 10px 30px rgba(0,0,0,.05)}100%{box-shadow:0 0 0 14px rgba(0,122,255,0),0 10px 30px rgba(0,0,0,.05)}}
+
+.card-head{display:flex;align-items:center;gap:10px}
+.card-title{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.card-title h2{margin:0;font-family:var(--display);font-size:21px;font-weight:700;letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--label2);background:var(--fill);padding:3px 9px 3px 8px;border-radius:999px}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dot,#8E8E93)}
+.tag[data-tag="school"]{--dot:#007AFF}
+.tag[data-tag="holiday"]{--dot:#FF9500}
+.more-btn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--label2);transition:transform .2s}
+.more-btn:active{transform:scale(.9)}
+.more-btn svg{width:18px;height:18px}
+
+.result{display:flex;align-items:flex-start;gap:4px;margin-top:10px;min-height:32px;font-size:15px}
+.result-label{flex:none;color:var(--label2);line-height:31px}
+.pill{min-width:0;display:block;min-height:31px;line-height:1.35;padding:5px 13px;border-radius:15.5px;background:var(--fill);color:var(--label2);
+  font-size:16px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere;transform-origin:left center;
+  transition:background-color .35s,color .35s}
+.note{display:flex;align-items:flex-start;gap:6px;margin:8px 2px 0;font-size:12.5px;line-height:1.4;color:var(--label2)}
+.note svg{flex:none;width:14px;height:14px;margin-top:1px;color:var(--blue)}
+.note.reveal{animation:fadeUp .5s .3s both}
+.pill.is-set{background:rgba(0,122,255,.12);color:var(--blue)}
+.pill.is-spin{color:var(--label2)}
+.pill.reveal{animation:reveal .75s cubic-bezier(.2,.9,.3,1) both,glow 1.3s ease-out .12s}
+@keyframes reveal{0%{transform:scale(.8);opacity:0;filter:blur(4px)}55%{transform:scale(1.07);opacity:1;filter:blur(0)}80%{transform:scale(.985)}100%{transform:scale(1)}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(0,122,255,.32)}100%{box-shadow:0 0 0 10px rgba(0,122,255,0)}}
+.dots{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle}
+.dots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:dot 1.1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+
+/* ---------- Dial ---------- */
+.dial-wrap{position:relative;width:min(262px,72vw);aspect-ratio:1/1;margin:16px auto 12px;border-radius:50%;
+  box-shadow:0 16px 34px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05);cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.dial-wrap>svg,.rotor,.rotor>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rotor{will-change:transform;transform-origin:50% 50%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.ov{pointer-events:none}
+.win{fill:#007AFF;opacity:0;transition:opacity .6s ease}
+.win.on{opacity:.13}
+.knob{position:absolute;left:50%;top:50%;width:31%;height:31%;margin:-15.5% 0 0 -15.5%;border-radius:50%;display:grid;place-items:center;color:var(--blue);
+  background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid rgba(0,0,0,.06);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -2px 5px rgba(0,0,0,.05),0 8px 18px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.08);
+  transition:transform .3s var(--spring)}
+.knob::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.95),rgba(255,255,255,0) 58%)}
+.knob::after{content:"";position:absolute;inset:9%;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.05),inset 0 1px 2px rgba(255,255,255,.7)}
+.knob svg{position:relative;z-index:1;width:32%;height:32%;transition:opacity .3s}
+.dial-wrap:active .knob{transform:scale(.92)}
+.card.spinning .knob svg{animation:spinIcon 1s linear infinite;opacity:.5}
+@keyframes spinIcon{to{transform:rotate(360deg)}}
+
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}
+.meta{font-size:13px;color:var(--label2)}
+.spin-btn{flex:none;height:32px;padding:0 14px 0 11px;border-radius:999px;background:rgba(0,122,255,.1);color:var(--blue);
+  font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:transform .25s var(--spring),opacity .25s}
+.spin-btn svg{width:16px;height:16px}
+.spin-btn:active{transform:scale(.94)}
+.card.spinning .spin-btn{opacity:.4;pointer-events:none}
+
+.empty{text-align:center;padding:52px 24px 40px;color:var(--label2)}
+.empty svg{width:76px;height:76px;margin-bottom:14px;opacity:.9}
+.empty h3{margin:0 0 6px;font-size:19px;font-weight:600;color:var(--label)}
+.empty p{margin:0 0 18px;font-size:15px}
+.empty button{height:40px;padding:0 20px;border-radius:999px;background:rgba(0,122,255,.1);color:var(--blue);font-weight:600;font-size:16px}
+
+/* ---------- Dock ---------- */
+.dock{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 12px);z-index:30;display:flex;justify-content:center;
+  padding:0 calc(20px + var(--sar)) 0 calc(20px + var(--sal));pointer-events:none}
+.dock-btn{pointer-events:auto;position:relative;overflow:hidden;width:100%;max-width:520px;height:58px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;gap:9px;color:var(--blue);font-size:17px;font-weight:700;letter-spacing:-.01em;
+  transition:transform .3s cubic-bezier(.3,1.4,.5,1),color .3s}
+.dock-btn::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.55),rgba(255,255,255,0) 55%)}
+.dock-btn>*{position:relative}
+.dock-btn svg{width:21px;height:21px}
+.dock-btn:active{transform:scale(.965)}
+.dock-btn .count{font-weight:600;font-size:15px;color:var(--label2)}
+.dock-btn.busy svg{animation:spinIcon 1s linear infinite}
+.dock-btn:disabled{color:var(--label3)}
+
+/* ---------- Bottom sheet ---------- */
+.backdrop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.26);opacity:0;pointer-events:none;transition:opacity .4s}
+.backdrop.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb);z-index:50;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+  max-height:calc(100% - var(--sat) - 28px - var(--kb));background:var(--bg);border-radius:30px 30px 0 0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.14);transform:translateY(105%);transition:transform .45s var(--spring);visibility:hidden}
+.sheet.open{transform:translateY(0);visibility:visible}
+.sheet.closing{visibility:visible}
+.sheet-head{flex:none;padding:7px 14px 8px;touch-action:none;cursor:grab}
+.grabber{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 9px}
+.sheet-bar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+.sheet-bar h3{margin:0;text-align:center;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.circle-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--label);transition:transform .25s var(--spring),background-color .25s,color .25s}
+.circle-btn svg{width:17px;height:17px}
+.circle-btn:active{transform:scale(.9)}
+.circle-btn.primary{justify-self:end;background:var(--blue);color:#fff;border:0;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 6px 16px rgba(0,122,255,.28)}
+.circle-btn.primary:disabled{background:rgba(120,120,128,.16);color:var(--label3);box-shadow:none}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 0 calc(var(--sab) + 30px)}
+
+.g-title{display:flex;justify-content:space-between;align-items:baseline;margin:20px 32px 7px;font-size:13px;color:var(--label2)}
+.group{margin:0 16px;background:#fff;border-radius:14px;overflow:hidden}
+.group.pad{padding:8px}
+.group.gap{margin-top:26px}
+.g-foot{margin:8px 32px 0;font-size:13px;line-height:1.45;color:var(--label2)}
+.row{position:relative;display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px 0 16px}
+.row+.row::before,.add-row::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.opt+.opt::before,.add-row::before{left:48px}
+.field{flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;padding:13px 0;color:var(--label);-webkit-appearance:none;appearance:none;border-radius:0}
+.field::placeholder{color:var(--label3)}
+.opt{align-items:flex-start;padding-top:8px;padding-bottom:9px}
+.opt .opt-del{margin-top:9px}
+.opt-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.opt .field{font-size:16px;padding:8px 0 2px}
+.opt-sub{display:flex;align-items:center;gap:8px;min-height:31px}
+.opt-sub .spacer{flex:1}
+.opt.off .field{color:var(--label3)}
+.opt.off .stepper{opacity:.45}
+.opt.removing{animation:rowOut .22s ease-in forwards}
+@keyframes rowOut{to{opacity:0;transform:translateX(-24px)}}
+.opt.adding{animation:rowIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rowIn{from{opacity:0;transform:translateY(-6px)}}
+.opt-del{flex:none;position:relative;width:22px;height:22px;border-radius:50%;background:var(--red)}
+.opt-del::after{content:"";position:absolute;left:5.5px;right:5.5px;top:10px;height:2px;border-radius:1px;background:#fff}
+.add-ic{flex:none;position:relative;width:22px;height:22px;border-radius:50%;background:var(--green)}
+.add-ic::before,.add-ic::after{content:"";position:absolute;left:5.5px;right:5.5px;top:10px;height:2px;border-radius:1px;background:#fff}
+.add-ic::after{transform:rotate(90deg)}
+.stepper{flex:none;display:flex;align-items:center;height:30px;border-radius:9px;background:var(--fill2);transition:opacity .25s}
+.stepper button{width:28px;height:30px;display:grid;place-items:center;font-size:19px;line-height:1;font-weight:500;color:var(--label)}
+.stepper button:disabled{opacity:.22}
+.stepper span{min-width:24px;text-align:center;font-size:13px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.toggle{flex:none;position:relative;width:51px;height:31px}
+.toggle input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:1;cursor:pointer}
+.toggle span{position:absolute;inset:0;border-radius:31px;background:#E9E9EA;transition:background-color .25s}
+.toggle span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+.toggle input:checked+span{background:var(--green)}
+.toggle input:checked+span::after{transform:translateX(20px)}
+.empty-row{color:var(--label3);font-size:15px}
+.danger-row{width:100%;justify-content:center;color:var(--red);font-size:17px}
+.danger-row:active{background:rgba(0,0,0,.04)}
+.seg-plain{position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:34px;padding:2px;border-radius:9px;background:var(--fill2)}
+.seg-plain .seg-thumb{top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);border-radius:7px;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.seg-plain button{border-radius:7px;font-size:13px}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* ---------- Action sheet ---------- */
+.as-backdrop{z-index:60}
+.asheet{position:fixed;left:0;right:0;bottom:calc(var(--sab) + 8px);z-index:62;max-width:540px;margin:0 auto;padding:0 calc(8px + var(--sar)) 0 calc(8px + var(--sal));
+  transform:translateY(130%);transition:transform .42s var(--spring)}
+.asheet.open{transform:none}
+.as-group{border-radius:16px;overflow:hidden;margin-top:8px;background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 1px rgba(255,255,255,.9)}
+.as-title{padding:14px 18px;font-size:13px;line-height:1.4;color:var(--label2);text-align:center;border-bottom:.5px solid var(--sep)}
+.as-btn{display:block;width:100%;height:57px;font-size:19px;color:var(--blue)}
+.as-btn:active{background:rgba(0,0,0,.05)}
+.as-btn.danger{color:var(--red)}
+.as-btn.bold{font-weight:600}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;left:50%;top:calc(var(--sat) + 12px);z-index:80;max-width:86vw;padding:11px 18px;border-radius:999px;font-size:15px;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-160%);opacity:0;transition:transform .45s var(--spring),opacity .3s;pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+.haptic-box{position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  .list.animate .card,.pill.reveal{animation-duration:.01s}
+  .seg-thumb{transition-duration:.2s}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gBezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F3F3F6"/><stop offset="1" stop-color="#E0E0E6"/>
+    </linearGradient>
+    <radialGradient id="gSheen" cx=".36" cy=".22" r=".8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".62"/><stop offset=".55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gVig" cx=".5" cy=".5" r=".5">
+      <stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".075"/>
+    </radialGradient>
+    <linearGradient id="gPointer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3395FF"/><stop offset="1" stop-color="#0066E0"/>
+    </linearGradient>
+    <filter id="fPointer" x="-300%" y="-50%" width="700%" height="200%">
+      <feDropShadow dx="0" dy="1.3" stdDeviation="1.4" flood-color="#003C99" flood-opacity=".35"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="scroll-edge" aria-hidden="true"></div>
+<div class="bottom-edge" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="nav">
+    <div>
+      <p class="nav-date" id="today"></p>
+      <h1>日常決策</h1>
+    </div>
+    <button class="icon-btn glass" id="addBtn" type="button" aria-label="新增轉盤">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </header>
+
+  <div class="seg-wrap">
+    <div class="segmented glass" id="modeSeg" role="tablist" aria-label="顯示範圍">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      <button type="button" role="tab" data-mode="school">上課天</button>
+      <button type="button" role="tab" data-mode="holiday">休假日</button>
+      <button type="button" role="tab" data-mode="all">全部</button>
+    </div>
+  </div>
+
+  <main class="list" id="list"></main>
+</div>
+
+<div class="dock">
+  <button class="dock-btn glass" id="spinAll" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11a7.6 7.6 0 0 1 13.2-4.3L19.5 8.5"/><path d="M19.5 4v4.5H15"/><path d="M19.5 13a7.6 7.6 0 0 1-13.2 4.3L4.5 15.5"/><path d="M4.5 20v-4.5H9"/></svg>
+    <span class="dock-label">一鍵全轉</span><span class="count" id="spinCount"></span>
+  </button>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-head" id="sheetHead">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-bar">
+      <button class="circle-btn glass" id="sheetCancel" type="button" aria-label="取消">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+      <h3 id="sheetTitle">編輯轉盤</h3>
+      <button class="circle-btn primary" id="sheetDone" type="button" aria-label="完成">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<div class="backdrop as-backdrop" id="asBackdrop"></div>
+<div class="asheet" id="asheet" role="alertdialog" aria-labelledby="asTitle">
+  <div class="as-group">
+    <div class="as-title" id="asTitle"></div>
+    <button class="as-btn danger" id="asConfirm" type="button">刪除轉盤</button>
+  </div>
+  <div class="as-group"><button class="as-btn bold" id="asCancel" type="button">取消</button></div>
+</div>
+
+<div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= Constants ================= */
+const STORE_KEY = 'daily-decision-wheel.v4';
+const OUTFIT_RULES = [
+  { when: ['藍格紋襯衫', '水洗牛仔襯衫', '淺藍襯衫', '深藍襯衫', '藍色短袖襯衫', '淺藍短袖襯衫', '藍格紋短袖襯衫'],
+    avoid: ['深藍牛仔褲', '淺藍牛仔褲', '深藍色直筒褲'], lead: '防撞色：上身為藍色系，避開' },
+  { when: ['米黃色襯衫', '米黃色短袖襯衫'], avoid: ['米黃色直筒褲'], lead: '防撞色：上身為米黃色，避開' },
+  { when: ['白襯衫', '黑襯衫'], avoid: ['黑工裝褲', '灰工裝褲'], lead: '版型協調：襯衫扎進褲子，避開' }
+];
+const hasAny = (label, keys) => keys.some(k => label.includes(k));
+const ROLE_ORDER = { top: 0, bottom: 1, breakfast: 2, lunch: 3, dinner: 4 };
+const MEALS = ['breakfast', 'lunch', 'dinner'];
+const TAGS = { common: '通用', school: '上課天', holiday: '休假日' };
+const TAG_KEYS = ['common', 'school', 'holiday'];
+const MODES = ['school', 'holiday', 'all'];
+const TONES = ['#FFFFFF', '#EEEDF2', '#F6F6F9', '#E5E5EA'];
+const CX = 150, RD = 135.5, GAP = 0.75;
+const MAX_OPTIONS = 40;
+const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = n => Math.round(n * 100) / 100;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const IC = {
+  rotate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.2h-4.2"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.6c0 4.4-3.1 8.2-7.5 9.4-4.4-1.2-7.5-5-7.5-9.4V6z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/></svg>'
+};
+
+/* ================= State ================= */
+const mkOpt = (label, weight = 1, enabled = true) => ({ id: uid(), label, weight, enabled });
+function mkWheel(name, tag, opts) {
+  return {
+    id: uid(), name, tag,
+    options: opts.map(o => Array.isArray(o) ? mkOpt(o[0], o[1], o[2] !== false) : mkOpt(o)),
+    result: null, rotation: 0
+  };
+}
+function defaultData() {
+  return {
+    version: 4, mode: null, modeDate: null,
+    wheels: [
+      mkWheel('上身', 'common', [
+        ['黑T（單穿或搭外套）', 3], ['白T（單穿或搭外套）', 2], ['厚黑長袖', 3], ['厚灰長袖', 2], ['帽T', 1],
+        // 單穿組
+        ['深藍襯衫（單穿）', 1], ['白襯衫（單穿・扎進褲子）', 1], ['黑襯衫（單穿・扎進褲子）', 1],
+        // 內搭組
+        ['淺藍襯衫（內搭黑/白T）', 1], ['米黃色襯衫（內搭黑/白T）', 1], ['藍格紋襯衫（內搭黑/白T）', 1], ['水洗牛仔襯衫（內搭黑/白T）', 1],
+        // 內搭組・短袖（預設關閉，夏天可手動打開）
+        ['藍色短袖襯衫（內搭黑/白T）', 1, false], ['淺藍短袖襯衫（內搭黑/白T）', 1, false],
+        ['藍格紋短袖襯衫（內搭黑/白T）', 1, false], ['米黃色短袖襯衫（內搭黑/白T）', 1, false]
+      ]),
+      mkWheel('下身', 'common', [
+        ['深藍牛仔褲', 3], ['淺藍牛仔褲', 3], ['黑牛仔褲', 1], ['黑工裝褲', 1],
+        ['灰工裝褲', 1], ['深藍色直筒褲', 1], ['米黃色直筒褲', 1, false]
+      ]),
+      mkWheel('早餐', 'school', ['便利商店', '麥當勞']),
+      mkWheel('早餐', 'holiday', ['早午餐', '便利商店', '麥當勞', '麵包店']),
+      mkWheel('午餐', 'school', ['學餐', '餐車便當', '便利商店']),
+      mkWheel('午餐', 'holiday', ['便當店', '泰式料理', '壽司', '麥當勞', 'Pizza', '肯德基']),
+      mkWheel('晚餐', 'common', ['便當店', '泰式料理', '壽司', '麥當勞', 'Pizza', '學餐', '肯德基', '豪斯漢堡', '拉麵'])
+    ]
+  };
+}
+function sanitize(d) {
+  return {
+    version: 4,
+    mode: MODES.includes(d.mode) ? d.mode : null,
+    modeDate: typeof d.modeDate === 'string' ? d.modeDate : null,
+    wheels: d.wheels.filter(w => w && Array.isArray(w.options)).map(w => ({
+      id: String(w.id || uid()),
+      name: String(w.name ?? ''),
+      tag: TAGS[w.tag] ? w.tag : 'common',
+      options: w.options.filter(Boolean).map(o => ({
+        id: String(o.id || uid()), label: String(o.label ?? ''),
+        weight: clamp(Math.round(+o.weight) || 1, 1, 3), enabled: o.enabled !== false
+      })),
+      result: w.result && w.result.label ? {
+        optionId: String(w.result.optionId), label: String(w.result.label), at: +w.result.at || 0, note: String(w.result.note || '')
+      } : null,
+      rotation: Number.isFinite(+w.rotation) ? mod(+w.rotation, 360) : 0
+    }))
+  };
+}
+const isOn = (w, o) => o.enabled;
+const setOn = (w, o, val) => { o.enabled = val; };
+
+/* ---- linked-decision roles (inferred from the wheel name) ---- */
+function roleOf(w) {
+  const n = w.name;
+  if (/上身|上衣|穿搭/.test(n)) return 'top';
+  if (/下身|褲/.test(n)) return 'bottom';
+  if (/早餐|早午餐/.test(n)) return 'breakfast';
+  if (/午餐/.test(n)) return 'lunch';
+  if (/晚餐|宵夜/.test(n)) return 'dinner';
+  return null;
+}
+const isToday = ts => !!ts && new Date(ts).toDateString() === new Date().toDateString();
+const tagOk = (a, b) => a.tag === 'common' || b.tag === 'common' || a.tag === b.tag;
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.wheels)) return sanitize(d); }
+  } catch (e) {}
+  return defaultData();
+}
+let saveTimer = 0;
+function saveNow() {
+  clearTimeout(saveTimer);
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
+
+const state = load();
+const todayKey = new Date().toDateString();
+if (!MODES.includes(state.mode) || state.modeDate !== todayKey) {
+  const day = new Date().getDay();
+  state.mode = (day === 0 || day === 6) ? 'holiday' : 'school';
+  state.modeDate = todayKey;
+}
+state.wheels.forEach(syncResult);
+saveNow();
+
+/* ================= Feedback: haptic & sound ================= */
+const hapticLabel = (() => {
+  const box = document.createElement('div'); box.className = 'haptic-box'; box.setAttribute('aria-hidden', 'true');
+  const i = document.createElement('input'); i.type = 'checkbox'; i.id = 'hx-switch'; i.setAttribute('switch', ''); i.tabIndex = -1;
+  const l = document.createElement('label'); l.htmlFor = 'hx-switch';
+  box.append(i, l); document.body.append(box); return l;
+})();
+function haptic() {
+  try { if (navigator.vibrate) navigator.vibrate(8); else hapticLabel.click(); } catch (e) {}
+}
+let actx = null, lastTickAt = 0;
+function ensureAudio() {
+  try {
+    if (!actx) {
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'ambient'; } catch (e) {} }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+}
+function tone(freq, start, dur, peak, type, endFreq) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, start);
+  if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, start + dur);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(peak, start + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(start); o.stop(start + dur + 0.02);
+}
+function tickSound() {
+  if (!actx || actx.state !== 'running') return;
+  const t = actx.currentTime;
+  if (t - lastTickAt < 0.032) return;
+  lastTickAt = t;
+  tone(2100, t, 0.035, 0.035, 'triangle', 1100);
+}
+function chime() {
+  if (!actx || actx.state !== 'running') return;
+  const t = actx.currentTime;
+  tone(1318.5, t, 0.42, 0.05, 'sine');
+  tone(1975.5, t + 0.07, 0.5, 0.035, 'sine');
+}
+
+/* ================= Geometry ================= */
+function polar(r, deg) { const a = deg * Math.PI / 180; return [CX + r * Math.sin(a), CX - r * Math.cos(a)]; }
+const FULL_CIRCLE = `M${CX} ${CX - RD}A${RD} ${RD} 0 1 1 ${CX} ${CX + RD}A${RD} ${RD} 0 1 1 ${CX} ${CX - RD}Z`;
+function sectorPath(a0, a1) {
+  const span = a1 - a0;
+  if (span >= 359.99) return FULL_CIRCLE;
+  const r = Math.PI / 180, g = GAP, t = Math.sqrt(RD * RD - g * g);
+  const s0 = Math.sin(a0 * r), c0 = Math.cos(a0 * r), s1 = Math.sin(a1 * r), c1 = Math.cos(a1 * r);
+  const p0 = [CX + g * c0 + t * s0, CX + g * s0 - t * c0];
+  const p1 = [CX - g * c1 + t * s1, CX - g * s1 - t * c1];
+  const h = (a0 + a1) / 2 * r, d = g / Math.sin(span / 2 * r);
+  const ap = [CX + d * Math.sin(h), CX - d * Math.cos(h)];
+  return `M${f2(ap[0])} ${f2(ap[1])}L${f2(p0[0])} ${f2(p0[1])}A${RD} ${RD} 0 ${span > 180 ? 1 : 0} 1 ${f2(p1[0])} ${f2(p1[1])}Z`;
+}
+function toneList(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let t = TONES[i % TONES.length];
+    if (i === n - 1 && n > 1 && t === out[0]) t = TONES.find(x => x !== out[0] && x !== out[i - 1]);
+    out.push(t);
+  }
+  return out;
+}
+function sectorsOf(w) {
+  const opts = w.options.filter(o => o.label.trim() && isOn(w, o));
+  const total = opts.reduce((s, o) => s + o.weight, 0);
+  let a = 0;
+  return opts.map(o => { const span = 360 * o.weight / total; const s = { opt: o, a0: a, a1: a + span }; a += span; return s; });
+}
+function idxAt(secs, a) {
+  for (let i = 0; i < secs.length; i++) if (a >= secs[i].a0 && a < secs[i].a1) return i;
+  return secs.length - 1;
+}
+
+/* ================= Static dial layers ================= */
+const BEZEL = (() => {
+  let t = '';
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0, a = i * 6;
+    const [x1, y1] = polar(146.6, a), [x2, y2] = polar(major ? 139.4 : 142.8, a);
+    t += `<line x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" stroke="${major ? 'rgba(60,60,67,.5)' : 'rgba(60,60,67,.22)'}" stroke-width="${major ? 1.6 : .9}" stroke-linecap="round"/>`;
+  }
+  return `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="149.5" fill="url(#gBezel)" stroke="rgba(0,0,0,.07)" stroke-width=".8"/><circle cx="150" cy="150" r="148.5" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1"/>${t}<circle cx="150" cy="150" r="137.4" fill="#D8D8DE"/><circle cx="150" cy="150" r="137.4" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="1"/></svg>`;
+})();
+const INNER_TICKS = (() => {
+  let t = '';
+  for (let i = 0; i < 72; i++) {
+    const major = i % 6 === 0, a = i * 5;
+    const [x1, y1] = polar(major ? 57.5 : 59.5, a), [x2, y2] = polar(63.5, a);
+    t += `<line x1="${f2(x1)}" y1="${f2(y1)}" x2="${f2(x2)}" y2="${f2(y2)}" stroke="${major ? 'rgba(60,60,67,.3)' : 'rgba(60,60,67,.14)'}" stroke-width="${major ? 1.1 : .7}" stroke-linecap="round"/>`;
+  }
+  return `<g aria-hidden="true">${t}<circle cx="150" cy="150" r="67" fill="none" stroke="rgba(60,60,67,.07)" stroke-width=".7"/></g>`;
+})();
+const OVERLAY = `<svg class="ov" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="${RD}" fill="url(#gSheen)"/><circle cx="150" cy="150" r="${RD}" fill="url(#gVig)"/><g class="ptr"><rect x="146.25" y="2.5" width="7.5" height="32" rx="3.75" fill="url(#gPointer)" stroke="#fff" stroke-width="1.4" filter="url(#fPointer)"/><rect x="148.45" y="6" width="1.6" height="11" rx=".8" fill="#fff" opacity=".55"/></g></svg>`;
+
+/* ================= Rendering ================= */
+const listEl = $('#list');
+const refs = new Map();
+const spins = new Map();
+let raf = 0, allBatch = null;
+
+function visibleWheels() {
+  return state.wheels.filter(w => state.mode === 'all' || w.tag === 'common' || w.tag === state.mode);
+}
+function displayName(w) { return w.name.trim() || '未命名轉盤'; }
+
+function cardHTML(w, i) {
+  const n = esc(displayName(w));
+  return `<article class="card${spins.has(w.id) && !spins.get(w.id).done ? ' spinning' : ''}" data-id="${w.id}" style="--i:${i}">
+  <div class="card-head">
+    <div class="card-title"><h2>${n}</h2><span class="tag" data-tag="${w.tag}">${TAGS[w.tag]}</span></div>
+    <button class="more-btn" type="button" data-act="more" aria-label="編輯${n}">${IC.more}</button>
+  </div>
+  <div class="result" aria-live="polite"><span class="result-label">目前選中：</span><span class="pill"></span></div>
+  <p class="note" hidden>${IC.shield}<span></span></p>
+  <div class="dial-wrap" data-act="spin" role="button" tabindex="0" aria-label="旋轉${n}">
+    ${BEZEL}
+    <div class="rotor" style="transform:rotate(${f2(w.rotation)}deg)"><svg viewBox="0 0 300 300" aria-hidden="true"><g class="secs"></g><path class="win" d=""/>${INNER_TICKS}</svg></div>
+    ${OVERLAY}
+    <span class="knob" aria-hidden="true">${IC.rotate}</span>
+  </div>
+  <div class="card-foot"><span class="meta"></span><button class="spin-btn" type="button" data-act="spin">${IC.rotate}轉動</button></div>
+</article>`;
+}
+function bindCard(el, w) {
+  const ref = {
+    card: el, rotor: $('.rotor', el), secs: $('.secs', el), win: $('.win', el), ptr: $('.ptr', el),
+    pill: $('.pill', el), note: $('.note', el), title: $('h2', el), meta: $('.meta', el), dial: $('.dial-wrap', el)
+  };
+  refs.set(w.id, ref);
+  updateDial(w, ref);
+  renderMeta(w, ref);
+  renderResult(w, ref);
+  return ref;
+}
+function updateDial(w, ref) {
+  const secs = sectorsOf(w);
+  if (!secs.length) {
+    ref.secs.innerHTML = `<circle cx="150" cy="150" r="${RD}" fill="#F6F6F9"/>`;
+  } else if (secs.length === 1) {
+    ref.secs.innerHTML = `<circle cx="150" cy="150" r="${RD}" fill="#FFFFFF"/>`;
+  } else {
+    const tones = toneList(secs.length);
+    ref.secs.innerHTML = secs.map((s, i) => `<path d="${sectorPath(s.a0, s.a1)}" fill="${tones[i]}"/>`).join('');
+  }
+  updateWin(w, ref, secs);
+  return secs;
+}
+function updateWin(w, ref, secs = sectorsOf(w)) {
+  const s = w.result && !spins.has(w.id) ? secs.find(x => x.opt.id === w.result.optionId) : null;
+  if (s) { ref.win.setAttribute('d', secs.length === 1 ? FULL_CIRCLE : sectorPath(s.a0, s.a1)); ref.win.classList.add('on'); }
+  else ref.win.classList.remove('on');
+}
+function renderMeta(w, ref) {
+  const labeled = w.options.filter(o => o.label.trim());
+  const on = sectorsOf(w).length;
+  const off = labeled.length - on;
+  ref.meta.textContent = on ? `${on} 個選項${off ? ` · ${off} 個停用` : ''}` : '尚無可用選項';
+}
+function renderResult(w, ref, opts = {}) {
+  const p = ref.pill, nt = ref.note;
+  p.classList.remove('is-spin', 'is-set', 'reveal');
+  nt.classList.remove('reveal');
+  const s = spins.get(w.id);
+  if (s && !s.done) {
+    p.classList.add('is-spin');
+    p.innerHTML = '正在決策中<span class="dots"><i></i><i></i><i></i></span>';
+    nt.hidden = true;
+    return;
+  }
+  if (w.result) {
+    p.classList.add('is-set');
+    p.textContent = w.result.label;
+    if (opts.reveal) { void p.offsetWidth; p.classList.add('reveal'); }
+    const show = !!w.result.note && isToday(w.result.at);
+    nt.hidden = !show;
+    if (show) {
+      nt.lastElementChild.textContent = w.result.note;
+      if (opts.reveal) { void nt.offsetWidth; nt.classList.add('reveal'); }
+    }
+  } else {
+    p.textContent = '尚未決策';
+    nt.hidden = true;
+  }
+}
+function refreshCard(w) {
+  const ref = refs.get(w.id);
+  if (!ref) return;
+  ref.title.textContent = displayName(w);
+  syncResult(w);
+  updateDial(w, ref);
+  renderMeta(w, ref);
+  renderResult(w, ref);
+  alignToResult(w, ref, true);
+  updateDock();
+}
+function renderList(animate) {
+  refs.clear();
+  const ws = visibleWheels();
+  listEl.classList.toggle('animate', !!animate);
+  if (!ws.length) {
+    listEl.innerHTML = `<div class="empty">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="#fff" stroke="rgba(0,0,0,.08)"/><circle cx="40" cy="40" r="28" fill="#EEEDF2"/><circle cx="40" cy="40" r="10" fill="#fff" stroke="rgba(0,0,0,.06)"/><rect x="38" y="3" width="4" height="13" rx="2" fill="#007AFF"/></svg>
+      <h3>這裡還沒有轉盤</h3><p>新增一個轉盤，讓每天的小決定交給它。</p>
+      <button type="button" data-act="add">新增轉盤</button></div>`;
+  } else {
+    listEl.innerHTML = ws.map(cardHTML).join('');
+    ws.forEach(w => bindCard(listEl.querySelector(`.card[data-id="${w.id}"]`), w));
+  }
+  updateDock();
+}
+function renderMode() {
+  const seg = $('#modeSeg');
+  seg.style.setProperty('--idx', MODES.indexOf(state.mode));
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === state.mode)));
+}
+function updateDock() {
+  const btn = $('#spinAll');
+  const n = visibleWheels().filter(w => sectorsOf(w).length).length;
+  $('#spinCount').textContent = allBatch ? '' : (n ? `· ${n} 個` : '');
+  $('.dock-label', btn).textContent = allBatch ? '決策中…' : '一鍵全轉';
+  btn.classList.toggle('busy', !!allBatch);
+  btn.disabled = !allBatch && n === 0;
+}
+
+/* ================= Result sync & alignment ================= */
+function syncResult(w) {
+  if (!w.result) return;
+  const o = w.options.find(x => x.id === w.result.optionId);
+  if (o && sectorsOf(w).some(s => s.opt.id === o.id)) w.result.label = o.label.trim();
+  else w.result = null;
+}
+function alignToResult(w, ref, animate) {
+  if (!w.result || spins.has(w.id)) return;
+  const secs = sectorsOf(w);
+  const s = secs.find(x => x.opt.id === w.result.optionId);
+  if (!s) return;
+  const span = s.a1 - s.a0, at = mod(-w.rotation, 360);
+  const m = Math.min(span * 0.1, 3);
+  if (secs.length === 1 || (at >= s.a0 + m && at <= s.a1 - m)) return;
+  const want = mod(-(s.a0 + span / 2), 360);
+  const d = mod(want - mod(w.rotation, 360) + 180, 360) - 180;
+  w.rotation = w.rotation + d;
+  if (!ref) return;
+  if (animate && !RM) {
+    ref.rotor.style.transition = 'transform .7s cubic-bezier(.25,.9,.25,1)';
+    requestAnimationFrame(() => { ref.rotor.style.transform = `rotate(${f2(w.rotation)}deg)`; });
+    setTimeout(() => { ref.rotor.style.transition = ''; }, 760);
+  } else {
+    ref.rotor.style.transform = `rotate(${f2(w.rotation)}deg)`;
+  }
+  save();
+}
+
+/* ================= Decision planner (guard rules) ================= */
+function weightedPick(pool) {
+  const total = pool.reduce((s, x) => s + x.opt.weight, 0);
+  let r = Math.random() * total;
+  for (const s of pool) { r -= s.opt.weight; if (r < 0) return s; }
+  return pool[pool.length - 1];
+}
+/* Decide every wheel in dependency order (上衣 → 褲子 → 早餐 → 午餐 → 晚餐) before any of them spins.
+   Wheels outside this batch contribute their result from today (or the pick they're currently spinning toward). */
+function planSpins(ws) {
+  const picks = new Map();
+  const vis = visibleWheels();
+  const labelOf = x => {
+    if (picks.has(x.id)) return picks.get(x.id).sector.opt.label.trim();
+    const s = spins.get(x.id);
+    if (s && !s.done) return s.pick.opt.label.trim();
+    return x.result && isToday(x.result.at) ? x.result.label : null;
+  };
+  const rank = w => { const r = roleOf(w); return r in ROLE_ORDER ? ROLE_ORDER[r] : 9; };
+  const order = ws.map((w, i) => ({ w, i })).sort((a, b) => rank(a.w) - rank(b.w) || a.i - b.i).map(x => x.w);
+  for (const w of order) {
+    const secs = sectorsOf(w);
+    if (!secs.length) continue;
+    const role = roleOf(w);
+    let avoid = null, lead = '';
+    if (role === 'bottom') {
+      const tops = vis.filter(x => x !== w && roleOf(x) === 'top' && tagOk(x, w)).map(labelOf).filter(Boolean);
+      const rules = OUTFIT_RULES.filter(r => tops.some(l => hasAny(l, r.when)));
+      if (rules.length) {
+        avoid = o => rules.some(r => hasAny(o.label, r.avoid));
+        lead = rules;
+      }
+    } else if (MEALS.includes(role)) {
+      const ri = MEALS.indexOf(role);
+      const eaten = new Set(vis.filter(x => {
+        const xi = MEALS.indexOf(roleOf(x));
+        return x !== w && xi > -1 && xi < ri && tagOk(x, w);
+      }).map(labelOf).filter(Boolean));
+      if (eaten.size) { avoid = o => eaten.has(o.label.trim()); lead = '同日不重複：避開'; }
+    }
+    let pool = secs, note = '';
+    if (avoid) {
+      const kept = secs.filter(s => !avoid(s.opt)), skipped = secs.filter(s => avoid(s.opt));
+      if (kept.length && skipped.length) {
+        pool = kept;
+        note = Array.isArray(lead)
+          ? lead.map(r => {
+              const hit = skipped.filter(s => hasAny(s.opt.label, r.avoid)).map(s => s.opt.label.trim());
+              return hit.length ? r.lead + hit.join('、') : '';
+            }).filter(Boolean).join('；')
+          : lead + skipped.map(s => s.opt.label.trim()).join('、');
+      }
+    }
+    picks.set(w.id, { secs, sector: weightedPick(pool), note });
+  }
+  return picks;
+}
+
+/* ================= Spin engine ================= */
+function spinWheel(w, opt = {}) {
+  if (spins.has(w.id)) return false;
+  const plan = opt.plan || planSpins([w]).get(w.id);
+  if (!plan) { toast('請先新增或啟用選項'); return false; }
+  const secs = plan.secs, pick = plan.sector;
+  const span = pick.a1 - pick.a0;
+  const target = pick.a0 + span * (0.14 + Math.random() * 0.72);
+  const dur = RM ? 0.9 : (opt.duration || (2.6 + Math.random() * 1.4));
+  const turns = RM ? 1 : Math.max(3, Math.round(dur * 1.45));
+  const from = w.rotation;
+  const delta = mod(mod(-target, 360) - mod(from, 360), 360) + turns * 360;
+  const ref = refs.get(w.id);
+  spins.set(w.id, { w, secs, pick, note: plan.note, from, to: from + delta, start: performance.now(), dur: dur * 1000, idx: idxAt(secs, mod(-from, 360)), tick: -1e9, done: false });
+  if (ref) {
+    ref.rotor.style.transition = '';
+    ref.card.classList.add('spinning');
+    ref.win.classList.remove('on');
+    renderResult(w, ref);
+  }
+  if (!raf) raf = requestAnimationFrame(frame);
+  return true;
+}
+function frame(now) {
+  spins.forEach((s, id) => {
+    const ref = refs.get(id);
+    if (!s.done) {
+      const t = Math.min(1, (now - s.start) / s.dur);
+      const e = 1 - Math.pow(1 - t, 3.2);
+      const rot = s.from + (s.to - s.from) * e;
+      if (ref) ref.rotor.style.transform = `rotate(${rot.toFixed(3)}deg)`;
+      const idx = idxAt(s.secs, mod(-rot, 360));
+      if (idx !== s.idx) { s.idx = idx; s.tick = now; tickSound(); }
+      if (t >= 1) finish(s);
+    }
+    const k = Math.max(0, 1 - (now - s.tick) / 120);
+    if (ref) ref.ptr.setAttribute('transform', k > 0 ? `rotate(${(-12 * k * k).toFixed(2)} 150 6)` : '');
+    if (s.done && k <= 0) spins.delete(id);
+  });
+  raf = spins.size ? requestAnimationFrame(frame) : 0;
+}
+function finish(s) {
+  s.done = true;
+  const w = s.w;
+  w.rotation = mod(s.to, 360);
+  w.result = { optionId: s.pick.opt.id, label: s.pick.opt.label.trim(), at: Date.now(), note: s.note || '' };
+  saveNow();
+  const ref = refs.get(w.id);
+  if (ref) {
+    ref.rotor.style.transform = `rotate(${f2(w.rotation)}deg)`;
+    ref.card.classList.remove('spinning');
+    renderResult(w, ref, { reveal: true });
+    const secs = s.secs, hit = secs.find(x => x.opt.id === s.pick.opt.id);
+    if (hit) { ref.win.setAttribute('d', secs.length === 1 ? FULL_CIRCLE : sectorPath(hit.a0, hit.a1)); ref.win.classList.add('on'); }
+  }
+  chime();
+  haptic();
+  if (allBatch) {
+    allBatch.delete(w.id);
+    if (!allBatch.size) { allBatch = null; updateDock(); }
+  }
+}
+function spinAll() {
+  if (allBatch) return;
+  const ws = visibleWheels().filter(w => !spins.has(w.id) && sectorsOf(w).length);
+  if (!ws.length) { toast(spins.size ? '轉盤正在轉動中' : '目前沒有可轉動的轉盤'); return; }
+  ensureAudio(); haptic();
+  allBatch = new Set();
+  const plans = planSpins(ws);
+  ws.forEach((w, i) => {
+    const d = 2.3 + i * 0.6 + Math.random() * 0.4;
+    const plan = plans.get(w.id);
+    if (plan && spinWheel(w, { duration: d, plan })) allBatch.add(w.id);
+  });
+  if (!allBatch.size) allBatch = null;
+  updateDock();
+}
+
+/* ================= List interactions ================= */
+listEl.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  if (act.dataset.act === 'add') { newWheel(); return; }
+  const card = act.closest('.card');
+  const w = card && state.wheels.find(x => x.id === card.dataset.id);
+  if (!w) return;
+  if (act.dataset.act === 'spin') {
+    ensureAudio();
+    if (spinWheel(w)) haptic();
+  } else if (act.dataset.act === 'more') {
+    if (spins.has(w.id) && !spins.get(w.id).done) { toast('轉動中，請稍候再編輯'); return; }
+    openSheet(w.id, false);
+  }
+});
+listEl.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('dial-wrap')) { e.preventDefault(); e.target.click(); }
+});
+$('#spinAll').addEventListener('click', spinAll);
+$('#addBtn').addEventListener('click', newWheel);
+$('#modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b || b.dataset.mode === state.mode) return;
+  state.mode = b.dataset.mode; state.modeDate = todayKey;
+  haptic(); renderMode(); renderList(true); save();
+});
+document.addEventListener('touchstart', () => {}, { passive: true });
+const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 4);
+window.addEventListener('scroll', onScroll, { passive: true });
+
+/* ================= Toast ================= */
+let toastT = 0;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900);
+}
+
+/* ================= Bottom sheet ================= */
+const sheet = $('#sheet'), sheetBody = $('#sheetBody'), backdrop = $('#backdrop');
+let ctx = null, closeT = 0;
+const curWheel = () => ctx && state.wheels.find(w => w.id === ctx.id);
+const isValidNew = w => !!(w && w.name.trim() && w.options.some(o => o.label.trim()));
+
+function newWheel() {
+  const w = { id: uid(), name: '', tag: state.mode === 'all' ? 'common' : state.mode, options: [], result: null, rotation: 0 };
+  state.wheels.push(w);
+  renderList(false);
+  openSheet(w.id, true);
+}
+function openSheet(id, isNew) {
+  clearTimeout(closeT);
+  ctx = { id, isNew };
+  $('#sheetTitle').textContent = isNew ? '新增轉盤' : '編輯轉盤';
+  $('#sheetCancel').style.visibility = isNew ? 'visible' : 'hidden';
+  $('#sheetDone').setAttribute('aria-label', isNew ? '新增' : '完成');
+  renderSheet();
+  sheetBody.scrollTop = 0;
+  sheet.style.transform = '';
+  sheet.classList.remove('closing');
+  sheet.classList.add('open');
+  backdrop.classList.add('show');
+  document.body.classList.add('sheet-open');
+  haptic();
+}
+function hideSheetUI() {
+  if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+  sheet.classList.add('closing');
+  sheet.classList.remove('open');
+  sheet.style.transform = '';
+  backdrop.classList.remove('show');
+  document.body.classList.remove('sheet-open');
+  closeT = setTimeout(() => sheet.classList.remove('closing'), 480);
+}
+function finalize(w) {
+  w.name = w.name.trim() || '未命名轉盤';
+  w.options = w.options.filter(o => o.label.trim());
+  w.options.forEach(o => { o.label = o.label.trim(); });
+  if (!w.options.length) w.options.push(mkOpt('選項 1'));
+  if (!w.options.some(o => isOn(w, o))) setOn(w, w.options[0], true);
+  syncResult(w);
+}
+function closeSheet(how) {
+  if (!ctx) return;
+  const w = curWheel(), wasNew = ctx.isNew;
+  let kept = false;
+  if (w) {
+    if (wasNew && (how === 'cancel' || !isValidNew(w))) {
+      state.wheels = state.wheels.filter(x => x.id !== w.id);
+    } else { finalize(w); kept = true; }
+  }
+  ctx = null;
+  hideSheetUI();
+  saveNow();
+  renderList(false);
+  if (wasNew && kept) {
+    toast(`已新增「${w.name}」`);
+    const ref = refs.get(w.id);
+    if (ref) setTimeout(() => {
+      ref.card.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+      ref.card.classList.add('flash');
+    }, 260);
+  }
+}
+function tagHint(tag) {
+  return tag === 'common' ? '「通用」會同時出現在上課天與休假日。'
+    : tag === 'school' ? '只會出現在「上課天」與「全部」中。' : '只會出現在「休假日」與「全部」中。';
+}
+function roleHint(role) {
+  return role === 'top' ? '穿搭連動：抽到藍色系、米黃色或扎進褲子的襯衫時，「下身」會自動避開不協調的褲款。'
+    : role === 'bottom' ? '穿搭連動：依「上身」結果自動避開撞色或版型不搭的褲款。'
+    : MEALS.includes(role) ? '同日不重複：依早餐 → 午餐 → 晚餐順序，自動避開今天已抽中的店家。'
+    : '';
+}
+function renderRoleHint(w) {
+  const el = $('#fRoleHint'); if (!el) return;
+  const t = roleHint(roleOf(w));
+  el.textContent = t; el.hidden = !t;
+}
+function renderSheet() {
+  const w = curWheel(); if (!w) return;
+  const top = sheetBody.scrollTop;
+  sheetBody.innerHTML = `
+    <div class="g-title"><span>名稱</span></div>
+    <div class="group"><div class="row"><input id="fName" class="field" type="text" maxlength="24" placeholder="例如：飲料、週末活動" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></div></div>
+    <p class="g-foot" id="fRoleHint" hidden></p>
+    <div class="g-title"><span>標籤</span></div>
+    <div class="group pad"><div class="seg-plain" id="fTag" role="tablist" style="--idx:${TAG_KEYS.indexOf(w.tag)}"><span class="seg-thumb" aria-hidden="true"></span>${TAG_KEYS.map(k => `<button type="button" role="tab" data-tag="${k}" aria-selected="${w.tag === k}">${TAGS[k]}</button>`).join('')}</div></div>
+    <p class="g-foot" id="fTagHint">${tagHint(w.tag)}</p>
+    <div class="g-title"><span>選項</span><span id="fCount"></span></div>
+    <div class="group" id="fOptGroup">
+      <div id="fOptList"></div>
+      <div class="row add-row"><button type="button" class="add-ic" id="fAddBtn" aria-label="新增選項"></button><input id="fAdd" class="field" type="text" maxlength="80" placeholder="新增選項（可用逗號一次加多個）" autocomplete="off" enterkeyhint="done"></div>
+    </div>
+    <p class="g-foot">關閉開關可暫時排除該選項，轉盤會自動重新分配扇區；權重 2x、3x 代表扇區更大、被選中的機率更高。</p>
+    ${ctx.isNew ? '' : '<div class="group gap"><button type="button" class="row danger-row" id="fDelete">刪除轉盤</button></div>'}`;
+  renderRoleHint(w);
+  renderOptList();
+  sheetBody.scrollTop = top;
+}
+function optRowHTML(w, o, added) {
+  const on = isOn(w, o);
+  return `<div class="row opt${on ? '' : ' off'}${added ? ' adding' : ''}" data-oid="${o.id}">
+    <button type="button" class="opt-del" data-act="odel" aria-label="刪除${esc(o.label)}"></button>
+    <div class="opt-main">
+      <input class="field opt-name" type="text" maxlength="24" placeholder="選項名稱" autocomplete="off" enterkeyhint="done" value="${esc(o.label)}">
+      <div class="opt-sub">
+        <span class="spacer"></span>
+        <div class="stepper" role="group" aria-label="權重"><button type="button" data-act="wdec" aria-label="降低權重"${o.weight <= 1 ? ' disabled' : ''}>−</button><span>${o.weight}x</span><button type="button" data-act="winc" aria-label="提高權重"${o.weight >= 3 ? ' disabled' : ''}>+</button></div>
+        <label class="toggle" aria-label="啟用${esc(o.label)}"><input type="checkbox" data-act="otog"${on ? ' checked' : ''}><span></span></label>
+      </div>
+    </div>
+  </div>`;
+}
+function renderCount(w) {
+  const el = $('#fCount'); if (!el) return;
+  const on = w.options.filter(o => o.label.trim() && isOn(w, o)).length;
+  el.textContent = w.options.length ? `啟用 ${on}／${w.options.length}` : '';
+}
+function renderOptList(addedIds) {
+  const w = curWheel(); if (!w) return;
+  $('#fOptList').innerHTML = w.options.length
+    ? w.options.map(o => optRowHTML(w, o, addedIds && addedIds.includes(o.id))).join('')
+    : '<div class="row empty-row">尚無選項，請在下方新增</div>';
+  renderCount(w);
+  updateDone();
+}
+function updateDone() {
+  const w = curWheel();
+  $('#sheetDone').disabled = !!(ctx && ctx.isNew && !isValidNew(w));
+}
+function addOptions() {
+  const w = curWheel(), input = $('#fAdd');
+  if (!w || !input) return;
+  const parts = input.value.split(/[,，、;；\n]+/).map(s => s.trim().slice(0, 24)).filter(Boolean);
+  if (!parts.length) { input.focus(); return; }
+  const room = MAX_OPTIONS - w.options.length;
+  if (room <= 0) { toast(`最多 ${MAX_OPTIONS} 個選項`); return; }
+  const added = parts.slice(0, room).map(label => mkOpt(label));
+  w.options.push(...added);
+  if (parts.length > room) toast(`最多 ${MAX_OPTIONS} 個選項`);
+  input.value = '';
+  haptic();
+  renderOptList(added.map(o => o.id));
+  refreshCard(w); save();
+  const last = $('#fOptList .opt:last-child');
+  if (last) last.scrollIntoView({ block: 'nearest' });
+}
+function bump(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+sheetBody.addEventListener('input', e => {
+  const w = curWheel(); if (!w) return;
+  if (e.target.id === 'fName') {
+    w.name = e.target.value;
+    const ref = refs.get(w.id); if (ref) ref.title.textContent = displayName(w);
+    renderRoleHint(w); updateDone(); save();
+  } else if (e.target.classList.contains('opt-name')) {
+    const o = w.options.find(x => x.id === e.target.closest('.opt').dataset.oid);
+    if (o) { o.label = e.target.value; refreshCard(w); renderCount(w); updateDone(); save(); }
+  } else if (e.target.id === 'fAdd') {
+    updateDone();
+  }
+});
+sheetBody.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+  if (e.target.id === 'fAdd') { e.preventDefault(); addOptions(); }
+  else if (e.target.classList.contains('field')) { e.preventDefault(); e.target.blur(); }
+});
+sheetBody.addEventListener('focusin', e => {
+  if (e.target.classList.contains('field')) setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320);
+});
+sheetBody.addEventListener('change', e => {
+  const w = curWheel(); if (!w) return;
+  if (e.target.dataset.act !== 'otog') return;
+  const row = e.target.closest('.opt');
+  const o = w.options.find(x => x.id === row.dataset.oid); if (!o) return;
+  const onCount = w.options.filter(x => x.label.trim() && isOn(w, x)).length;
+  if (!e.target.checked && isOn(w, o) && onCount <= 1) {
+    e.target.checked = true; bump(row);
+    toast('至少保留一個啟用的選項');
+    return;
+  }
+  setOn(w, o, e.target.checked);
+  row.classList.toggle('off', !isOn(w, o));
+  renderCount(w); refreshCard(w); save();
+});
+sheetBody.addEventListener('click', e => {
+  const w = curWheel(); if (!w) return;
+  if (e.target.closest('#fAddBtn')) { addOptions(); return; }
+  if (e.target.closest('#fDelete')) { openConfirm(w); return; }
+  const tagBtn = e.target.closest('#fTag button[data-tag]');
+  if (tagBtn) {
+    if (w.tag === tagBtn.dataset.tag) return;
+    w.tag = tagBtn.dataset.tag;
+    const seg = $('#fTag');
+    seg.style.setProperty('--idx', TAG_KEYS.indexOf(w.tag));
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tag === w.tag)));
+    $('#fTagHint').textContent = tagHint(w.tag);
+    haptic(); renderList(false); save();
+    return;
+  }
+  const act = e.target.closest('[data-act]');
+  if (!act) return;
+  const row = act.closest('.opt');
+  const o = row && w.options.find(x => x.id === row.dataset.oid);
+  if (!o) return;
+  if (act.dataset.act === 'odel') {
+    if (w.options.length <= 1) { bump(row); toast('至少需要一個選項'); return; }
+    row.classList.add('removing');
+    setTimeout(() => {
+      w.options = w.options.filter(x => x.id !== o.id);
+      if (!w.options.some(x => isOn(w, x))) setOn(w, w.options[0], true);
+      renderOptList(); refreshCard(w); save();
+    }, RM ? 0 : 200);
+  } else if (act.dataset.act === 'winc' || act.dataset.act === 'wdec') {
+    o.weight = clamp(o.weight + (act.dataset.act === 'winc' ? 1 : -1), 1, 3);
+    row.querySelector('.stepper span').textContent = `${o.weight}x`;
+    row.querySelector('[data-act="wdec"]').disabled = o.weight <= 1;
+    row.querySelector('[data-act="winc"]').disabled = o.weight >= 3;
+    haptic(); refreshCard(w); save();
+  }
+});
+$('#sheetDone').addEventListener('click', () => closeSheet('done'));
+$('#sheetCancel').addEventListener('click', () => closeSheet('cancel'));
+backdrop.addEventListener('click', () => closeSheet('dismiss'));
+backdrop.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (asheet.classList.contains('open')) closeConfirm();
+  else if (ctx) closeSheet('dismiss');
+});
+
+/* drag-to-dismiss */
+(() => {
+  const head = $('#sheetHead');
+  let drag = null;
+  head.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || !ctx) return;
+    drag = { y: e.clientY, t: performance.now(), dy: 0, id: e.pointerId };
+    try { head.setPointerCapture(e.pointerId); } catch (x) {}
+    sheet.style.transition = 'none';
+  });
+  head.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const raw = e.clientY - drag.y;
+    drag.dy = raw > 0 ? raw : raw / 6;
+    sheet.style.transform = `translateY(${drag.dy}px)`;
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const v = drag.dy / Math.max(1, performance.now() - drag.t);
+    sheet.style.transition = '';
+    if (drag.dy > 120 || (v > 0.6 && drag.dy > 30)) closeSheet('dismiss');
+    else sheet.style.transform = '';
+    drag = null;
+  };
+  head.addEventListener('pointerup', end);
+  head.addEventListener('pointercancel', end);
+})();
+
+/* keyboard-aware sheet */
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const upd = () => {
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+  };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+}
+
+/* ================= Confirm (action sheet) ================= */
+const asheet = $('#asheet'), asBackdrop = $('#asBackdrop');
+let confirmId = null;
+function openConfirm(w) {
+  confirmId = w.id;
+  $('#asTitle').textContent = `確定要刪除「${displayName(w)}」嗎？此動作無法復原。`;
+  asBackdrop.classList.add('show'); asheet.classList.add('open'); haptic();
+}
+function closeConfirm() { asBackdrop.classList.remove('show'); asheet.classList.remove('open'); confirmId = null; }
+$('#asCancel').addEventListener('click', closeConfirm);
+asBackdrop.addEventListener('click', closeConfirm);
+$('#asConfirm').addEventListener('click', () => {
+  const id = confirmId; closeConfirm();
+  const w = state.wheels.find(x => x.id === id); if (!w) return;
+  spins.delete(id);
+  if (allBatch) { allBatch.delete(id); if (!allBatch.size) allBatch = null; }
+  state.wheels = state.wheels.filter(x => x.id !== id);
+  ctx = null; hideSheetUI(); saveNow(); renderList(false);
+  toast(`已刪除「${displayName(w)}」`);
+});
+
+/* ================= App icon (canvas) & manifest ================= */
+function drawIcon(S) {
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), k = S / 512, TAU = Math.PI * 2;
+  const circle = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, TAU); };
+  let g = x.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#E7E7EC'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+  g = x.createRadialGradient(S * .5, S * .1, 0, S * .5, S * .1, S * .8);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+
+  const cx = S / 2, cy = S / 2 + 6 * k, R = 196 * k;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.16)'; x.shadowBlur = 38 * k; x.shadowOffsetY = 14 * k;
+  circle(cx, cy, R); x.fillStyle = '#EDEDF1'; x.fill(); x.restore();
+  g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#DADAE0');
+  circle(cx, cy, R); x.fillStyle = g; x.fill(); x.lineWidth = 1.5 * k; x.strokeStyle = 'rgba(0,0,0,.08)'; x.stroke();
+
+  x.lineCap = 'round';
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0, a = i * 6 * Math.PI / 180;
+    const r1 = R * .955, r2 = major ? R * .875 : R * .915;
+    x.beginPath(); x.moveTo(cx + r1 * Math.sin(a), cy - r1 * Math.cos(a)); x.lineTo(cx + r2 * Math.sin(a), cy - r2 * Math.cos(a));
+    x.lineWidth = (major ? 5 : 2.4) * k; x.strokeStyle = major ? 'rgba(60,60,67,.5)' : 'rgba(60,60,67,.24)'; x.stroke();
+  }
+  circle(cx, cy, R * .855); x.fillStyle = '#D6D6DC'; x.fill();
+
+  const rd = R * .845, gp = 2.4 * k, n = 8, tones = ['#FFFFFF', '#ECEBF0', '#F6F6F9', '#E3E3E8'], off = 22.5 - 45 / 2 + 10;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i * 45 + off) * Math.PI / 180, a1 = ((i + 1) * 45 + off) * Math.PI / 180, span = a1 - a0;
+    const t = Math.sqrt(rd * rd - gp * gp);
+    const p0 = [cx + gp * Math.cos(a0) + t * Math.sin(a0), cy + gp * Math.sin(a0) - t * Math.cos(a0)];
+    const p1 = [cx - gp * Math.cos(a1) + t * Math.sin(a1), cy - gp * Math.sin(a1) - t * Math.cos(a1)];
+    const h = (a0 + a1) / 2, d = gp / Math.sin(span / 2);
+    x.beginPath(); x.moveTo(cx + d * Math.sin(h), cy - d * Math.cos(h)); x.lineTo(p0[0], p0[1]);
+    x.arc(cx, cy, rd, Math.atan2(p0[1] - cy, p0[0] - cx), Math.atan2(p1[1] - cy, p1[0] - cx), false);
+    x.closePath(); x.fillStyle = tones[i % 4]; x.fill();
+  }
+  g = x.createRadialGradient(cx - rd * .3, cy - rd * .55, 0, cx - rd * .3, cy - rd * .55, rd * 1.4);
+  g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(.55, 'rgba(255,255,255,0)');
+  circle(cx, cy, rd); x.fillStyle = g; x.fill();
+  g = x.createRadialGradient(cx, cy, rd * .8, cx, cy, rd);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.07)');
+  circle(cx, cy, rd); x.fillStyle = g; x.fill();
+  for (let i = 0; i < 48; i++) {
+    const a = i * 7.5 * Math.PI / 180, major = i % 4 === 0, r1 = R * (major ? .4 : .42), r2 = R * .455;
+    x.beginPath(); x.moveTo(cx + r1 * Math.sin(a), cy - r1 * Math.cos(a)); x.lineTo(cx + r2 * Math.sin(a), cy - r2 * Math.cos(a));
+    x.lineWidth = (major ? 2.4 : 1.4) * k; x.strokeStyle = major ? 'rgba(60,60,67,.28)' : 'rgba(60,60,67,.14)'; x.stroke();
+  }
+
+  const kr = R * .31;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.16)'; x.shadowBlur = 24 * k; x.shadowOffsetY = 9 * k;
+  g = x.createLinearGradient(0, cy - kr, 0, cy + kr); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#EEEEF2');
+  circle(cx, cy, kr); x.fillStyle = g; x.fill(); x.restore();
+  circle(cx, cy, kr); x.lineWidth = 1.5 * k; x.strokeStyle = 'rgba(0,0,0,.06)'; x.stroke();
+  g = x.createRadialGradient(cx - kr * .32, cy - kr * .5, 0, cx - kr * .32, cy - kr * .5, kr * 1.1);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.6, 'rgba(255,255,255,0)');
+  circle(cx, cy, kr); x.fillStyle = g; x.fill();
+  circle(cx, cy, kr * .8); x.lineWidth = 1.2 * k; x.strokeStyle = 'rgba(0,0,0,.045)'; x.stroke();
+
+  const pw = R * .09, ph = R * .31, px = cx - pw / 2, py = cy - R * .985, pr = pw / 2;
+  const capsule = () => {
+    x.beginPath(); x.moveTo(px + pr, py); x.lineTo(px + pw - pr, py); x.arc(px + pw - pr, py + pr, pr, -Math.PI / 2, 0);
+    x.lineTo(px + pw, py + ph - pr); x.arc(px + pw - pr, py + ph - pr, pr, 0, Math.PI / 2);
+    x.lineTo(px + pr, py + ph); x.arc(px + pr, py + ph - pr, pr, Math.PI / 2, Math.PI);
+    x.lineTo(px, py + pr); x.arc(px + pr, py + pr, pr, Math.PI, Math.PI * 1.5); x.closePath();
+  };
+  x.save(); x.shadowColor = 'rgba(0,50,150,.35)'; x.shadowBlur = 9 * k; x.shadowOffsetY = 3 * k;
+  g = x.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#3395FF'); g.addColorStop(1, '#0066E0');
+  capsule(); x.fillStyle = g; x.fill(); x.restore();
+  capsule(); x.lineWidth = 3.4 * k; x.strokeStyle = '#FFFFFF'; x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath();
+  x.ellipse(cx - pw * .18, py + ph * .25, pw * .1, ph * .14, 0, 0, TAU); x.fill();
+  return c;
+}
+function installIcons() {
+  try {
+    const url = drawIcon(512).toDataURL('image/png');
+    const add = (rel, extra = {}) => {
+      const l = document.createElement('link'); l.rel = rel; l.href = url;
+      Object.entries(extra).forEach(([a, v]) => l.setAttribute(a, v)); document.head.appendChild(l);
+    };
+    add('apple-touch-icon', { sizes: '512x512' });
+    add('icon', { type: 'image/png', sizes: '512x512' });
+    const base = location.href.split('#')[0];
+    const manifest = {
+      name: '日常決策', short_name: '日常決策', lang: 'zh-Hant-TW', display: 'standalone', orientation: 'portrait',
+      background_color: '#F2F2F7', theme_color: '#F2F2F7', start_url: base, scope: base.replace(/[^/]*$/, ''),
+      icons: [{ src: url, sizes: '512x512', type: 'image/png', purpose: 'any' }]
+    };
+    const ml = document.createElement('link'); ml.rel = 'manifest';
+    ml.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    document.head.appendChild(ml);
+  } catch (e) {}
+}
+
+/* ================= Offline (optional sw.js next to index.html) ================= */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
+/* ================= Boot ================= */
+(() => {
+  const d = new Date();
+  $('#today').textContent = `${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`;
+})();
+installIcons();
+renderMode();
+renderList(true);
+onScroll();
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+window.__ddw = { state, spinAll };
+})();
+</script>
+</body>
+</html>
